@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:secure-properties="http://www.mulesoft.org/schema/mule/secure-properties" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
+	xmlns:salesforce="http://www.mulesoft.org/schema/mule/salesforce"
+	xmlns:http="http://www.mulesoft.org/schema/mule/http" xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+http://www.mulesoft.org/schema/mule/salesforce http://www.mulesoft.org/schema/mule/salesforce/current/mule-salesforce.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd
+http://www.mulesoft.org/schema/mule/secure-properties http://www.mulesoft.org/schema/mule/secure-properties/current/mule-secure-properties.xsd">
+	<http:listener-config name="HTTP_Listener_config" doc:name="HTTP Listener config" doc:id="9ec8b181-1f5d-47c4-a62c-d1c0fb23a53d" >
+		<http:listener-connection host="0.0.0.0" port="7072" />
+	</http:listener-config>
+	<salesforce:sfdc-config name="Salesforce_Config" doc:name="Salesforce Config" doc:id="b12557c5-7166-45d3-9fb6-2add66fb9f51" >
+		<salesforce:basic-connection username="${secure::username}" password="${secure::password}" token="${secure::token}" url="https://parthiinfotechpvtltd3-dev-ed.develop.my.salesforce-setup.com/services/Soap/u/60.0/services/Soap/u/60.0" />
+	</salesforce:sfdc-config>
+	<secure-properties:config name="Secure_Properties_Config" doc:name="Secure Properties Config" doc:id="88fcd39d-e015-442d-97e6-1f87a539472e" file="dev-secure.properties" key="mule12345" >
+		<secure-properties:encrypt algorithm="Blowfish" />
+	</secure-properties:config>
+	<flow name="FlowtoRetrieveRecords" doc:id="c46102fb-ab10-45d3-9367-85388ccdad06" >
+		<http:listener doc:name="Listener" doc:id="58ede051-52f8-442c-98f3-829101e0be28" config-ref="HTTP_Listener_config" path="/getRecord"/>
+		<salesforce:query-all doc:name="Query all" doc:id="30d4df8a-b9c9-46b4-afef-987078a4e01a" config-ref="Salesforce_Config">
+			<salesforce:salesforce-query ><![CDATA[Select FirstName, LastName, Phone, Email from Contact]]></salesforce:salesforce-query>
+		</salesforce:query-all>
+		<ee:transform doc:name="Transform Message" doc:id="ae1bc55b-cc58-430c-84f8-dc96c6c9bfda" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+payload]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<logger level="INFO" doc:name="Logger" doc:id="b7ae0a12-bd11-4934-bd46-e6e27deadb35" />
+		<error-handler >
+			<on-error-continue enableNotifications="true" logException="true" doc:name="On Error Continue" doc:id="cb95746a-3b3a-436f-a80c-33d4993453fa" type="ANY">
+				<ee:transform doc:name="Transform Message" doc:id="b2f81064-efcc-4829-a618-e9ee1d704f22" >
+					<ee:message >
+						<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+{
+	"message" : "Flow Level Error"
+}]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+			</on-error-continue>
+		</error-handler>
+	</flow>
+	<flow name="FlowtoCreateRecords" doc:id="22bfcb79-aaf8-40e8-b5d5-80577bcdcdad" >
+		<http:listener doc:name="Listener" doc:id="5e5769ee-06f5-4a5e-acc3-a6650b6ad7e3" config-ref="HTTP_Listener_config" path="/createRecord" />
+		<salesforce:create doc:name="Create" doc:id="08749ad2-6ffe-4a8f-b08f-b74f94094859" config-ref="Salesforce_Config" type="Contact"/>
+		<ee:transform doc:name="Transform Message" doc:id="6daf16d2-dfc9-4f15-bcc0-698ea7fc4fc2" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+payload]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<logger level="INFO" doc:name="Logger" doc:id="a441a627-1a95-4307-acc7-fb83a507cf19" />
+		<error-handler >
+			<on-error-continue enableNotifications="true" logException="true" doc:name="On Error Continue" doc:id="fdc64434-be61-4e55-b707-91e4e9518955" type="ANY">
+				<ee:transform doc:name="Transform Message" doc:id="27c0e3c5-afb4-4fe8-afc2-4b34f92146c6" >
+					<ee:message >
+						<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+{
+	"message" : "Flow Level Error"
+}]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+			</on-error-continue>
+		</error-handler>
+	</flow>
+</mule>
